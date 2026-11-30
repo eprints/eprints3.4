@@ -1914,7 +1914,7 @@ For more information see <a href="http://eprints.org/d/?keyword=MetaFields">Meta
 
     <epp:phrase id="lib/searchfield:help_search" ref="lib/searchfield:help_text"/>
     <epp:phrase id="lib/searchfield:help_subobject" ref="lib/searchfield:help_text"/>
-    <epp:phrase id="lib/searchfield:int_example">e.g. `23', or a range of numbers, e.g. `9-21', `17-' or `-93'</epp:phrase>
+    <epp:phrase id="lib/searchfield:int_example">e.g. `23', or a range of numbers, e.g. `9..21', `17..' or `..93'</epp:phrase>
     <epp:phrase id="lib/searchfield:year_err">A year search must be specified as a single year, e.g. `2000', or a range of years, e.g. `1990-2000', `1990-' or `-2000'</epp:phrase>
     <epp:phrase id="lib/searchfield:int_err">A numerical search must be specified as a single integer number, <epc:phrase ref="lib/searchfield:int_example"/></epp:phrase>
     <epp:phrase id="lib/searchfield:date_err">A date search must be specified as a single date or a range.</epp:phrase>

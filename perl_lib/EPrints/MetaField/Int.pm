@@ -132,9 +132,17 @@ sub render_search_value
 
 	if( $value =~ m/^$range($regexp)$/ )
 	{
-		return $session->html_phrase(
-			"lib/searchfield:desc:".$type."_orless",
-			to => $session->make_text( $1 ) );
+		# If only non-negative integers are allowed, assume -NUMBER is a
+		# upper bounded range rather than a being a specific search for
+		# a negative number.
+		my $to = $1;
+		my $neg = -5;
+		if ( $neg !~ m/^$regexp$/ )
+		{
+			return $session->html_phrase(
+				"lib/searchfield:desc:".$type."_orless",
+				to => $session->make_text( $to ) );
+		}
 	}
 
 	if( $value =~ m/^($regexp)$range$/ )

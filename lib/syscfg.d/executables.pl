@@ -4,8 +4,8 @@ $c->{executables} ||= {};
 
 # location of executables
 {
-use Config; # for perlpath
-my %executables = (
+	use Config; # for perlpath
+	my %executables = (
 	  'convert' => '/usr/bin/convert',
 	  'tar' => '/bin/tar',
 	  'rm' => '/bin/rm',
@@ -30,24 +30,32 @@ my %executables = (
 	  'cal' => '/usr/bin/cal',
 	  'ncal' => '/usr/bin/ncal',
 	);
-my @paths = EPrints->system->bin_paths;
-EXECUTABLE: while(my( $name, $path ) = each %executables)
-{
-	next if exists $c->{executables}->{$name};
-	if( -x $path )
+
+	# /usr/bin/convert is being deprecated in favour of /usr/bin/magick
+	# in recent Linux OS.
+	if ( -f '/usr/bin/magick' )
 	{
-		$c->{executables}->{$name} = $path;
-		next EXECUTABLE;
+        $executables{convert} = '/usr/bin/magick';
 	}
-	for(@paths)
+
+	my @paths = EPrints->system->bin_paths;
+	EXECUTABLE: while(my( $name, $path ) = each %executables)
 	{
-		if( -x "$_/$name" )
+		next if exists $c->{executables}->{$name};
+		if( -x $path )
 		{
-			$c->{executables}->{$name} = "$_/$name";
+			$c->{executables}->{$name} = $path;
 			next EXECUTABLE;
 		}
+		for(@paths)
+		{
+			if( -x "$_/$name" )
+			{
+				$c->{executables}->{$name} = "$_/$name";
+				next EXECUTABLE;
+			}
+		}
 	}
-}
 }
 
 =head1 COPYRIGHT

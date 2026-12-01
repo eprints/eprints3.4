@@ -320,7 +320,6 @@ sub render_simple_form
 
 	$input = $xml->create_element( "input",
 		type => "submit",
-		name => "_action_search",
 		value => $self->{session}->phrase( "lib/searchexpression:action_search" ),
 		class => "ep_form_action_button",
 		role => "button",

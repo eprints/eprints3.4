@@ -3013,7 +3013,6 @@ sub get_full_url
 	return $url;
 }
 
-
 ######################################################################
 =pod
 
@@ -3021,9 +3020,11 @@ sub get_full_url
 
 =item $uri = $repository->get_full_url
 
-Returns the current URL, minus some parameters, with optional overrides
+Returns the parameters of the current URL, minus some parameters, with optional overrides
 
 Used primarily for pagination and links related to searches
+
+returned as an array: (key, value, key, value)
 
 =end InternalDoc
 
@@ -3031,7 +3032,7 @@ Used primarily for pagination and links related to searches
 ######################################################################
 
 
-sub get_base_url
+sub get_base_url_parameters
 {
 	my( $self, @ignore_parameters, $override_parameters ) = @_;
 	my $url = URI->new( $self->get_full_url());
@@ -3069,6 +3070,33 @@ sub get_base_url
 			push @param_list, $param_key => $value if defined $value;
 		}
 	}
+
+	return @param_list;
+}
+
+######################################################################
+=pod
+
+=begin InternalDoc
+
+=item $uri = $repository->get_full_url
+
+Returns the current URL, minus some parameters, with optional overrides
+
+Used primarily for pagination and links related to searches
+
+=end InternalDoc
+
+=cut
+######################################################################
+
+
+sub get_base_url
+{
+	my( $self, @ignore_parameters, $override_parameters ) = @_;
+	my $url = URI->new( $self->get_full_url());
+	
+	my @param_list = $self->get_base_url_parameters(@ignore_parameters, $override_parameters);
 	# don't take the old ones provided because that condensed the url down into a search expression, which means the URL massively changes from the
 	# intial search to all subsequent pages
 	

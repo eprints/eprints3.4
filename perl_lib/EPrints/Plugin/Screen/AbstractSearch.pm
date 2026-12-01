@@ -637,7 +637,6 @@ sub paginate_opts
 	my %bits = ();
 
 	my $cacheid = $self->{processor}->{results}->{cache_id};
-	my $escexp = $self->{processor}->{search}->serialise;
 	my $order = $self->{processor}->{search}->{custom_order};
 
 	my @controls_before = $self->get_controls_before;
@@ -654,6 +653,21 @@ sub paginate_opts
 
 	my $order_div = $self->{session}->make_element( "div", class=>"ep_search_reorder" );
 	my $form = $self->{session}->render_form( "GET" );
+	
+	# can skip this now we're including all the url parameters, it just added in extra bits to change the URL when we don't need to
+	# $form->appendChild( $self->render_hidden_bits( "order" ) );
+
+	# make a form which will preserve the URL when submitted
+	my @param_list = $self->{session}->get_base_url_parameters(("order"));
+	for(my $index=0; $index <= scalar(@param_list); $index+=2)
+	{
+		my $key = @param_list[$index];
+		my $value = @param_list[$index + 1];
+
+		$form->appendChild( 
+			$self->{session}->render_hidden_field( "$key", $value, "${key}_order" ) );		
+	}
+
 	$order_div->appendChild( $form );
 	my $order_label = $self->{session}->make_element( "label" );
 	$order_label->appendChild( $self->{session}->html_phrase( "lib/searchexpression:order_results" ) );
@@ -661,11 +675,7 @@ sub paginate_opts
 	$order_label->appendChild( $self->render_order_menu( ( auto_submit => 1 ) ) );
 	$form->appendChild( $order_label );
 	$form->appendChild( $self->{session}->render_button(
-			name=>"_action_search",
 			value=>$self->{session}->phrase( "lib/searchexpression:reorder_button" ) ) );
-	$form->appendChild( $self->render_hidden_bits( "order" ) );
-	$form->appendChild( 
-		$self->{session}->render_hidden_field( "exp", $escexp, "exp_order" ) );
 
 	return (
 		pins => \%bits,
@@ -674,9 +684,7 @@ sub paginate_opts
 		controls_after => $order_div,
 		params => { 
 			screen => $self->{processor}->{screenid},
-			# _action_search => 1, # why did we used to set this? it overrides the get parameter in the URL for no good reason
 			cache => $cacheid,
-			exp => $escexp,
 			order => $order,
 		},
 		render_result => sub { return $self->render_result_row( @_ ); },

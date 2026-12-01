@@ -124,10 +124,11 @@ sub paginate_list
 {
 	my( $class, $session, $basename, $list, %opts ) = @_;
 
+	my $default_page_size = 10;# TODO: get default from somewhere?
 	my $n_results = $list->count();
 	my $offset = defined $opts{offset} ? $opts{offset} : ($session->param( $basename."_offset" ) || 0);
 	$offset += 0;
-	my $pagesize = defined $opts{page_size} ? $opts{page_size} : ($session->param( $basename."page_size" ) || 10); # TODO: get default from somewhere?
+	my $pagesize = defined $opts{page_size} ? $opts{page_size} : ($session->param( $basename."page_size" ) || $default_page_size); 
 	$pagesize += 0;
 	my @results = $list->get_records( $offset , $pagesize );
 	my $plast = $offset + $pagesize;
@@ -191,7 +192,12 @@ sub paginate_list
 			my %links;
 			for(10,25,100)
 			{
-				$links{"n_$_"} = $session->render_link( $url . "&${basename}page_size=$_" );
+				my $link_url = "$url";
+				if($_ != $default_page_size)
+				{
+					 $link_url.= "&${basename}page_size=$_" ;
+				}
+				$links{"n_$_"} = $session->render_link( $link_url );
 				$links{"n_$_"}->appendChild( $session->make_text( $_ ) );
 			}
 
@@ -259,7 +265,7 @@ sub paginate_list
 	}
 
 	# Page jumps
-	my $pages_to_show = $opts{pagejumps} || 10; # TODO: get default from somewhere?
+	my $pages_to_show = $opts{pagejumps} || $default_page_size; # TODO: get default from somewhere?
 	my $cur_page = $offset / $pagesize;
 	my $num_pages = int( $n_results / $pagesize );
 	$num_pages++ if $n_results % $pagesize;

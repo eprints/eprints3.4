@@ -176,7 +176,7 @@ sub paginate_list
 				);
 			if( defined $session->param( "${basename}page_size" ) && $session->param( "${basename}page_size" )!= $default_page_size)
 			{
-				$url .= "${basename}page_size=$pagesize";
+				$url .= "&${basename}page_size=$pagesize";
 			}
 		}
 	}

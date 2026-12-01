@@ -2060,6 +2060,13 @@ is added to the cache, optionally ordered by C<$order>.
 sub cache
 {
 	my( $self , $code , $dataset , $srctable , $order, $list ) = @_;
+	my $use_cache = $self->{session}->config("search_uses_cache_tables");
+	
+	if(defined $use_cache && !$use_cache)
+	{
+		# still clearly a few routes through to try and cache - just don't
+		return;
+	}
 
 	# nb. all caches are now oneshot.
 	my $userid = undef;

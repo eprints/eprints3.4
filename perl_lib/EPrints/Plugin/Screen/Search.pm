@@ -90,12 +90,10 @@ sub get_controls_before
 
 	my @controls = $self->get_basic_controls_before;
 
-	my $cacheid = $self->{processor}->{results}->{cache_id};
 	my $escexp = $self->{processor}->{search}->serialise;
 
 	my $baseurl = URI->new( $self->{session}->get_uri );
 	$baseurl->query_form(
-		cache => $cacheid,
 		exp => $escexp,
 		screen => $self->{processor}->{screenid},
 		dataset => $self->search_dataset->id,
@@ -493,16 +491,11 @@ sub from
 			return;
 		}
 		my $format = $processor->{searchid} . "/" . $processor->{dataset}->base_id;
-		my $keep_cache = $self->{session}->config("search_uses_cache_tables");
-		if(! defined $keep_cache)
-		{
-			$keep_cache = 1;
-		}
 		$searchexp = $session->plugin( "Search" )->plugins(
 			{
 				session => $session,
 				dataset => $self->search_dataset,
-				keep_cache => $keep_cache,
+				keep_cache => 0,
 				satisfy_all => $satisfy_all,
 				%{$sconf},
 				filters => [

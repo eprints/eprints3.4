@@ -38,8 +38,6 @@ sub action_export_redir
 {
 	my( $self ) = @_;
 
-	my $cacheid = $self->{session}->param( "cache" );
- 	$cacheid = "" unless $cacheid =~ /^\d+$/;
 	my $format = $self->{session}->param( "output" );
 	if( !defined $format )
 	{
@@ -50,7 +48,7 @@ sub action_export_redir
 		return;
 	}
 
-	$self->{processor}->{redirect} = $self->export_url( $format )."&cache=".$cacheid;
+	$self->{processor}->{redirect} = $self->export_url( $format );
 }
 
 sub export_url
@@ -203,7 +201,7 @@ sub from
 	}
 
 	$self->{processor}->{search} = EPrints::Search->new(
-		keep_cache => 1,
+		keep_cache => 0,
 		session => $self->{session},
 		filters => [$self->search_filters],
 		dataset => $self->search_dataset,
@@ -408,7 +406,6 @@ sub render_links
 		my $plugin = $self->{session}->plugin( $plugin_id );
 		my $url = URI::http->new;
 		$url->query_form(
-			cache => $self->{cache_id},
 			exp => $escexp,
 			output => $id,
 			_action_export_redir => 1
@@ -512,7 +509,6 @@ sub render_export_bar
 	my( $self ) = @_;
 
 	my @plugins = $self->_get_export_plugins;
-	my $cacheid = $self->{processor}->{results}->{cache_id};
 	my $order = $self->{processor}->{search}->{custom_order};
 	my $escexp = $self->{processor}->{search}->serialise;
 	my $session = $self->{session};
@@ -579,8 +575,6 @@ sub render_export_bar
 	$button->appendChild( 
 		$session->render_hidden_field( "order", $order, "order_export" ) ); 
 	$button->appendChild( 
-		$session->render_hidden_field( "cache", $cacheid, "cache_export" ) ); 
-	$button->appendChild( 
 		$session->render_hidden_field( "exp", $escexp, "exp_export" ) );
 
 	my $form = $self->{session}->render_form( "GET" );
@@ -598,12 +592,10 @@ sub render_export_bar
 sub get_basic_controls_before
 {
 	my( $self ) = @_;
-	my $cacheid = $self->{processor}->{results}->{cache_id};
 	my $escexp = $self->{processor}->{search}->serialise;
 
 	my $baseurl = URI->new( $self->{session}->get_uri );
 	$baseurl->query_form(
-		cache => $cacheid,
 		exp => $escexp,
 		screen => $self->{processor}->{screenid},
 		dataset => $self->search_dataset->id,
@@ -635,8 +627,6 @@ sub paginate_opts
 	my( $self ) = @_;
 
 	my %bits = ();
-
-	my $cacheid = $self->{processor}->{results}->{cache_id};
 	my $order = $self->{processor}->{search}->{custom_order};
 
 	my @controls_before = $self->get_controls_before;
@@ -684,7 +674,6 @@ sub paginate_opts
 		controls_after => $order_div,
 		params => { 
 			screen => $self->{processor}->{screenid},
-			cache => $cacheid,
 			order => $order,
 		},
 		render_result => sub { return $self->render_result_row( @_ ); },

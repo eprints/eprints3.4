@@ -136,21 +136,38 @@ sub paginate_list
 	my %pins;
 
 	# Add params to action urls
-	my $url = URI->new( $session->get_uri );
+	my $url = URI->new( $session->get_full_url());
+	
 	my @param_list;
-	#push @param_list, "_cache=" . $list->get_cache_id; # if cached
-	#my $escexp = $list->{encoded}; # serialised search expression
-	#$escexp =~ s/ /+/g; # not great way...
-	#push @param_list, "_exp=$escexp";
-	if( defined $opts{params} )
-	{
-		my $params = $opts{params};
-		foreach my $key ( keys %$params )
+	my @ignore_keys = ("${basename}page_size", "$basename\_offset");
+	my @param_keys = $session->param();
+	
+	# make new parameter list where opts{params} can override existing url parameters
+	# deliberately ignore any parameters whose name is in ignore_list, as these will be set later
+	foreach my $param_key (@param_keys){
+		my $value =  $session->param( $param_key );
+		print STDERR "param: $param_key = $value\n";
+		if( defined $opts{params} && defined $opts{params}->{$param_key})
 		{
-			my $value = $params->{$key};
-			push @param_list, $key => $value if defined $value;
+			
+			$value =  $opts{params}->{$param_key};
+			print STDERR "param overriden from opts: $param_key = $value\n";
+			
 		}
+
+		foreach my $ignore_key (@ignore_keys)
+		{
+			if ($param_key eq $ignore_key)
+			{
+				$value = undef;
+			}
+		}
+
+		push @param_list, $param_key => $value if defined $value;
 	}
+	# don't take the old ones provided because that condensed the url down into a search expression, which means the URL massively changes from the
+	# intial search to all subsequent pages
+	
 	$url->query_form( @param_list );
 
 	my $matches = $session->make_doc_fragment;	
@@ -223,8 +240,14 @@ sub paginate_list
 	# Previous page link
 	if( $offset > 0 ) 
 	{
-		my $bk = $offset-$pagesize;
-		my $prevurl = "$url&$basename\_offset=".($bk<0?0:$bk);
+		my $back = $offset-$pagesize;
+		my $clean_back = $back < 0 ? 0: $back;
+		my $offset_string = "";
+		if ($clean_back > 0){
+			# only add to URL if greater than zero, otherwise going back to first page will have a different URL than the first search result
+			$offset_string = "&$basename\_offset=$clean_back";
+		}
+		my $prevurl = "$url$offset_string";
 		my $prevlink = $session->render_link( $prevurl );
 		my $pn = $pagesize>$offset?$offset:$pagesize;
 		$prevlink->appendChild( 
@@ -263,7 +286,12 @@ sub paginate_list
 			my $jumplink;
 			if( $page_n != $cur_page )
 			{
-				my $jumpurl = "$url&$basename\_offset=" . $page_n * $pagesize;
+				my $jumpurl = "$url";
+				if ($page_n > 0)
+				{
+					# only add to URL if greater than zero, otherwise going back to first page will have a different URL than the first search result
+					$jumpurl .= "&$basename\_offset=" . $page_n * $pagesize;
+				}
 				$jumplink = $session->render_link( $jumpurl );
 				$jumplink->appendChild( $session->make_text( $page_n + 1 ) );
 			}

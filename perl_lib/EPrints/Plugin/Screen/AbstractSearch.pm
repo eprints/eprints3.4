@@ -644,8 +644,7 @@ sub paginate_opts
 	my $order_div = $self->{session}->make_element( "div", class=>"ep_search_reorder" );
 	my $form = $self->{session}->render_form( "GET" );
 	
-	# can skip this now we're including all the url parameters, it just added in extra bits to change the URL when we don't need to
-	# $form->appendChild( $self->render_hidden_bits( "order" ) );
+	# Note, not adding render_hidden_bits as we're including all the url parameters, it just added in extra bits to change the URL when we don't need to
 
 	# make a form which will preserve the URL when submitted
 	my @param_list = $self->{session}->get_base_url_parameters(("order"));

@@ -2060,13 +2060,11 @@ is added to the cache, optionally ordered by C<$order>.
 sub cache
 {
 	my( $self , $code , $dataset , $srctable , $order, $list ) = @_;
-	my $use_cache = $self->{session}->config("search_uses_cache_tables");
-	
-	if(defined $use_cache && !$use_cache)
-	{
-		# still clearly a few routes through to try and cache - just don't
-		return;
-	}
+
+	# we don't want this feature any more - it just doesn't work under the modern day bot-heavy load on EPrints
+	# however, I'll leave it for a new major version to actually gut it entirely
+	return;
+
 
 	# nb. all caches are now oneshot.
 	my $userid = undef;

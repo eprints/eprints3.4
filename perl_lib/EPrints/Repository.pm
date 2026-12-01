@@ -3018,7 +3018,7 @@ sub get_full_url
 
 =begin InternalDoc
 
-=item $uri = $repository->get_full_url
+=item $uri = $repository->get_base_url_parameters
 
 Returns the parameters of the current URL, minus some parameters, with optional overrides
 
@@ -3079,7 +3079,7 @@ sub get_base_url_parameters
 
 =begin InternalDoc
 
-=item $uri = $repository->get_full_url
+=item $uri = $repository->get_base_url
 
 Returns the current URL, minus some parameters, with optional overrides
 

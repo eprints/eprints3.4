@@ -145,6 +145,9 @@ sub paginate_list
 
 	# make new parameter list where opts{params} can override existing url parameters
 	# deliberately ignore any parameters whose name is in ignore_list, as these will be set later (offset and page size)
+	# we are going to some effort here to preserve the URL so we don't create a bot labyrinth (again), previously all the previous/next/index links
+	# appeared to be unique for every page load. Now the only GET parameters that should change are page_size and offset.
+
 	foreach my $param_key (@param_keys){
 		# support multiple values per parameter. Simple search specifies _action_search twice for reasons unknown
 		my @values =  $session->param( $param_key );

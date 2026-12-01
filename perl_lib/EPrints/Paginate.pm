@@ -136,45 +136,7 @@ sub paginate_list
 
 	my %pins;
 
-	# Add params to action urls
-	my $url = URI->new( $session->get_full_url());
-	
-	my @param_list;
-	my @ignore_keys = ("${basename}page_size", "$basename\_offset");
-	my @param_keys = $session->param();
-
-	# make new parameter list where opts{params} can override existing url parameters
-	# deliberately ignore any parameters whose name is in ignore_list, as these will be set later (offset and page size)
-	# we are going to some effort here to preserve the URL so we don't create a bot labyrinth (again), previously all the previous/next/index links
-	# appeared to be unique for every page load. Now the only GET parameters that should change are page_size and offset.
-
-	foreach my $param_key (@param_keys){
-		# support multiple values per parameter. Simple search specifies _action_search twice for reasons unknown
-		my @values =  $session->param( $param_key );
-		foreach my $value (@values)
-		{
-			# print STDERR "param: $param_key = $value\n";
-			if( defined $opts{params} && defined $opts{params}->{$param_key})
-			{
-				$value =  $opts{params}->{$param_key};
-				# print STDERR "param overriden from opts: $param_key = $value\n";
-			}
-
-			foreach my $ignore_key (@ignore_keys)
-			{
-				if ($param_key eq $ignore_key)
-				{
-					$value = undef;
-				}
-			}
-			push @param_list, $param_key => $value if defined $value;
-		}
-	}
-	# don't take the old ones provided because that condensed the url down into a search expression, which means the URL massively changes from the
-	# intial search to all subsequent pages
-	
-	# query_form DOES preserve order, and param_list as it's generated now will be in the same order as the original URL
-	$url->query_form( @param_list );
+	my $url = $session->get_base_url(("${basename}page_size", "$basename\_offset"), $opts{params});
 
 	my $matches = $session->make_doc_fragment;	
 	if( scalar $n_results > 0 )
@@ -212,9 +174,9 @@ sub paginate_list
 			$matches->appendChild(
 				$session->html_phrase( "lib/searchexpression:results_page_size", %links )
 				);
-			if( defined $session->param( "${basename}page_size" ) )
+			if( defined $session->param( "${basename}page_size" ) && $session->param( "${basename}page_size" )!= $default_page_size)
 			{
-				$url->query_form( @param_list, $basename."page_size" => $pagesize );
+				$url .= "${basename}page_size=$pagesize";
 			}
 		}
 	}

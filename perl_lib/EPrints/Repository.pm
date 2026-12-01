@@ -3013,6 +3013,98 @@ sub get_full_url
 	return $url;
 }
 
+######################################################################
+=pod
+
+=begin InternalDoc
+
+=item $uri = $repository->get_base_url_parameters
+
+Returns the parameters of the current URL, minus some parameters, with optional overrides
+
+Used primarily for pagination and links related to searches
+
+returned as an array: (key, value, key, value)
+
+=end InternalDoc
+
+=cut
+######################################################################
+
+
+sub get_base_url_parameters
+{
+	my( $self, @ignore_parameters, $override_parameters ) = @_;
+	my $url = URI->new( $self->get_full_url());
+	
+	my @param_list;
+	# if(!defined @ignore_parameters)
+	# {
+	# 	@ignore_parameters = qw();#"${basename}page_size", "$basename\_offset"
+	# }
+	my @param_keys = $self->param();
+
+	# make new parameter list where override_parameters can override existing url parameters
+	# deliberately ignore any parameters whose name is in ignore_list
+	# we are going to some effort here to preserve the URL so we don't create a bot labyrinth.
+
+	foreach my $param_key (@param_keys){
+		# support multiple values per parameter. Simple search specifies _action_search twice for reasons unknown
+		my @values =  $self->param( $param_key );
+		foreach my $value (@values)
+		{
+			# print STDERR "param: $param_key = $value\n";
+			if( defined $override_parameters && defined $override_parameters->{$param_key})
+			{
+				$value =  $override_parameters->{$param_key};
+				# print STDERR "param overriden from opts: $param_key = $value\n";
+			}
+
+			foreach my $ignore_key (@ignore_parameters)
+			{
+				if ($param_key eq $ignore_key)
+				{
+					$value = undef;
+				}
+			}
+			push @param_list, $param_key => $value if defined $value;
+		}
+	}
+
+	return @param_list;
+}
+
+######################################################################
+=pod
+
+=begin InternalDoc
+
+=item $uri = $repository->get_base_url
+
+Returns the current URL, minus some parameters, with optional overrides
+
+Used primarily for pagination and links related to searches
+
+=end InternalDoc
+
+=cut
+######################################################################
+
+
+sub get_base_url
+{
+	my( $self, @ignore_parameters, $override_parameters ) = @_;
+	my $url = URI->new( $self->get_full_url());
+	
+	my @param_list = $self->get_base_url_parameters(@ignore_parameters, $override_parameters);
+	# don't take the old ones provided because that condensed the url down into a search expression, which means the URL massively changes from the
+	# intial search to all subsequent pages
+	
+	# query_form DOES preserve order, and param_list as it's generated now will be in the same order as the original URL
+	$url->query_form( @param_list );
+
+	return $url;
+}
 
 ######################################################################
 =pod

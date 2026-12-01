@@ -142,33 +142,35 @@ sub paginate_list
 	my @param_list;
 	my @ignore_keys = ("${basename}page_size", "$basename\_offset");
 	my @param_keys = $session->param();
-	
+
 	# make new parameter list where opts{params} can override existing url parameters
-	# deliberately ignore any parameters whose name is in ignore_list, as these will be set later
+	# deliberately ignore any parameters whose name is in ignore_list, as these will be set later (offset and page size)
 	foreach my $param_key (@param_keys){
-		my $value =  $session->param( $param_key );
-		print STDERR "param: $param_key = $value\n";
-		if( defined $opts{params} && defined $opts{params}->{$param_key})
+		# support multiple values per parameter. Simple search specifies _action_search twice for reasons unknown
+		my @values =  $session->param( $param_key );
+		foreach my $value (@values)
 		{
-			
-			$value =  $opts{params}->{$param_key};
-			print STDERR "param overriden from opts: $param_key = $value\n";
-			
-		}
-
-		foreach my $ignore_key (@ignore_keys)
-		{
-			if ($param_key eq $ignore_key)
+			# print STDERR "param: $param_key = $value\n";
+			if( defined $opts{params} && defined $opts{params}->{$param_key})
 			{
-				$value = undef;
+				$value =  $opts{params}->{$param_key};
+				# print STDERR "param overriden from opts: $param_key = $value\n";
 			}
-		}
 
-		push @param_list, $param_key => $value if defined $value;
+			foreach my $ignore_key (@ignore_keys)
+			{
+				if ($param_key eq $ignore_key)
+				{
+					$value = undef;
+				}
+			}
+			push @param_list, $param_key => $value if defined $value;
+		}
 	}
 	# don't take the old ones provided because that condensed the url down into a search expression, which means the URL massively changes from the
 	# intial search to all subsequent pages
 	
+	# query_form DOES preserve order, and param_list as it's generated now will be in the same order as the original URL
 	$url->query_form( @param_list );
 
 	my $matches = $session->make_doc_fragment;	
@@ -190,7 +192,7 @@ sub paginate_list
 		{
 			$matches->appendChild( $session->make_text( " " ) );
 			my %links;
-			for(10,25,100)
+			for($default_page_size,25,100)
 			{
 				my $link_url = "$url";
 				if($_ != $default_page_size)

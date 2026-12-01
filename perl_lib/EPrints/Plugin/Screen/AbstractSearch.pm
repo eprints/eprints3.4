@@ -674,7 +674,7 @@ sub paginate_opts
 		controls_after => $order_div,
 		params => { 
 			screen => $self->{processor}->{screenid},
-			_action_search => 1,
+			# _action_search => 1, # why did we used to set this? it overrides the get parameter in the URL for no good reason
 			cache => $cacheid,
 			exp => $escexp,
 			order => $order,

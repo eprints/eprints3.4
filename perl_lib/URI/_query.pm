@@ -29,6 +29,7 @@ sub query
 }
 
 # Handle ...?foo=bar&bar=foo type of query
+# note - this DOES preserve the order of parameters
 sub query_form {
     my $self = shift;
     my $old = $self->query;
@@ -60,9 +61,6 @@ sub query_form {
                 }
             }
         }
-
-        # simple alphabetical sort of parameters so we can cache URLs more easily
-        @query = sort @query;
 
         if (@query) {
             unless ($delim) {

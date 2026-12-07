@@ -295,9 +295,10 @@ sub render_set_input
                 }
 
 		my $row;
+		my $id = $basename."_".$opt;
 		if( $input_style eq "long" || $input_style eq "medium" )
 		{
-			$row = $session->make_element( "dt", id => $basename."_".$opt."_title" );
+			$row = $session->make_element( "dt", id => $id."_title" );
         	        my $checked = undef;
                 	my $type = "radio";
 	                if( $self->{multiple} )
@@ -316,24 +317,25 @@ sub render_set_input
 	                                $checked = "checked";
         	                }
                 	}
-			my $dd;
+			my $dd; # description details element, which should actually contain a label - because if you click a label you fill in the checkbox/radio button
 			if ( $input_style eq "long" )
 			{
 		                $row->appendChild( $session->render_noenter_input_field(
         		                type => $type,
                 		        name => $basename,
-                        		id => $basename."_".$opt,
+                        		id => $id,
 	                        	value => $opt,
 	        	                class => join(" ", @classes),
         	        	        checked => $checked,
-					'aria-labelledby' => $basename."_".$opt."_title",
-					'aria-describedby' => $basename."_".$opt."_desc",
+					'aria-labelledby' => $id."_title",
+					'aria-describedby' => $id."_desc",
 				) );
 	                	$row->appendChild( $session->make_text( " ".$labels->{$opt} ));
-        	        	$dd = $session->make_element( "dd", id=>$basename."_".$opt."_desc" );
-						my $label = $session->make_element( 'label', for => "${basename}_$opt" );
-                		my $phrasename = $self->{confid}."_optdetails_".$self->{name}."_".$opt;
-                		$label->appendChild( $session->html_phrase( $phrasename ));
+        	        	$dd = $session->make_element( "dd", id=> $id."_desc" );
+						my $label = $session->make_element( 'label', for => $id );
+						my $phrasename = $self->{confid}."_optdetails_".$self->{name}."_".$opt;
+						$label->appendChild( $session->html_phrase( $phrasename ));
+                		$dd->appendChild($label);
 			}
 			else 
 			{
@@ -341,18 +343,19 @@ sub render_set_input
 	                                type => $type,
         	                        name => $basename,
                                         title => $labels->{$opt},
-                	                id => $basename."_".$opt,
+                	                id => $id,
                         	        value => $opt,
                                 	class => join(" ", @classes),
 	                                checked => $checked,
-                                        'aria-labelledby' => $basename."_".$opt."_label",
+                                        'aria-labelledby' => $id."_label",
                 	        ) );
-				$dd = $session->make_element( "dd", id=>$basename."_".$opt."_label", 'aria-describedby'=>$self->get_labelledby( $basename ) );
-				my $label = $dd->appendChild( $session->make_element( 'label', for => "${basename}_$opt" ) );
+				$dd = $session->make_element( "dd", id=> $id."_label", 'aria-describedby'=>$self->get_labelledby( $basename ) );
+				my $label = $dd->appendChild( $session->make_element( 'label', for => $id ) );
 				$label->appendChild( $session->make_text( $labels->{$opt} ) );
 			}
 			$list->appendChild( $row );
-                        $list->appendChild( $dd );
+            $list->appendChild( $dd );
+			
 		}
 		else
 		{

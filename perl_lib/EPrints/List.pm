@@ -99,7 +99,7 @@ use strict;
 
 =item $list = EPrints::List->new( repository => $repository, dataset => $dataset, ids => $ids, [order => $order] );
 
-=item $list = EPrints::List->new( repository => $repository, dataset => $dataset, [desc => $desc], [desc_order => $desc_order], cache_id => $cache_id );
+=item $list = EPrints::List->new( repository => $repository, dataset => $dataset, [desc => $desc], [desc_order => $desc_order] );
 
 B<N.B.> This method will be called infrequently as lists will
 generally created by an L<EPrints::Search>.
@@ -147,12 +147,9 @@ sub new
 	{
 		EPrints::abort( "dataset must be defined in a EPrints::List->new()" );
 	}
-	# if( !defined $self->{searchexp} )
-	# {
-	# 	# now that database cache has been removed
-	# 	EPrints::abort( "searchexp must be defined in a EPrints::List->new()" );
-	# }
-	print STDERR "New list searchexp = " . $self->{searchexp} . "\n";
+
+	# under most circumstances $self->{encoded} and $self->{searchexp} should be set
+
 	bless $self, $class;
 
 	return $self;

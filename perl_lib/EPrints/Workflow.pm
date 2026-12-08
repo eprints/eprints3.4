@@ -527,6 +527,8 @@ sub link_problem_xhtml
 			my $kf_sql = $keyfield->get_sql_name;
 			my $current_url = $self->{session}->current_url;
 			my $url = URI->new( $current_url );
+			my $current_stage = $self->{session}->param("stage");
+
 			if ( $current_url ne $self->{session}->get_repository->get_conf( "userhome" ) )
 			{
 				# Assumes any public forms/workflows (e.g. request a copy) are only a single stage.
@@ -548,9 +550,9 @@ sub link_problem_xhtml
 				);
 				$url->fragment( $1 );
 				
-				if( defined $new_stage && $new_stage eq $stage )
+				if( defined $current_stage && $current_stage eq $stage )
 				{
-					# new_stage is undef if there was an error. not entirely sure how it's possible to get here if there was an error
+					# If this error was from the stage we are currently on, render links relative
 					$url = "#$1";
 				}
 			}

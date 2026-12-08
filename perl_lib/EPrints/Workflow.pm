@@ -511,6 +511,7 @@ sub get_state_params
 }
 
 # add links to fields in problem-report xhtml chunks.
+# note comment above update_from_form says new_stage will be undef if there was an error
 sub link_problem_xhtml
 {
 	my( $self, $node, $screenid, $new_stage ) = @_;
@@ -546,8 +547,10 @@ sub link_problem_xhtml
 					stage => $stage
 				);
 				$url->fragment( $1 );
-				if( !defined $new_stage || $new_stage eq $stage )
+				
+				if( defined $new_stage && $new_stage eq $stage )
 				{
+					# new_stage is undef if there was an error. not entirely sure how it's possible to get here if there was an error
 					$url = "#$1";
 				}
 			}

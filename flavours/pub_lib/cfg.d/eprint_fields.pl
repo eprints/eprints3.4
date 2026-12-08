@@ -91,6 +91,7 @@ push @{$c->{fields}->{eprint}},
 	multiple => 1,
 	top => 'divisions',
 	browse_link => 'divisions',
+	input_style => 'medium', # if short, will only show subject name, if medium will show "Parent Subject: Child Subject"
 },
 
 {

@@ -3038,10 +3038,7 @@ sub get_base_url_parameters
 	my $url = URI->new( $self->get_full_url());
 	
 	my @param_list;
-	# if(!defined @ignore_parameters)
-	# {
-	# 	@ignore_parameters = qw();#"${basename}page_size", "$basename\_offset"
-	# }
+
 	my @param_keys = $self->param();
 
 	# make new parameter list where override_parameters can override existing url parameters
@@ -3067,7 +3064,10 @@ sub get_base_url_parameters
 					$value = undef;
 				}
 			}
-			push @param_list, $param_key => $value if defined $value;
+			if (defined $value)
+			{
+				push @param_list, $param_key => $value;
+			}
 		}
 	}
 

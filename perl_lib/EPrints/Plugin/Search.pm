@@ -324,7 +324,6 @@ sub search_url
 	my $url = $self->{session}->current_url( path => "cgi", $path_info );
 	$url = URI->new( $url );
 	$url->query_form(
-		# _action_search => 1, # we don't need this, it just clutters the URL.
 		dataset => $self->{dataset}->id,
 		exp => $self->serialise,
 		order => $self->{custom_order},

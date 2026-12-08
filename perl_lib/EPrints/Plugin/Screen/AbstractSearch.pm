@@ -648,11 +648,11 @@ sub paginate_opts
 
 	# make a form which will preserve the URL when submitted
 	my @param_list = $self->{session}->get_base_url_parameters(("order"));
-	for(my $index=0; $index <= scalar(@param_list); $index+=2)
+	for(my $index=0; $index < scalar(@param_list); $index+=2)
 	{
 		my $key = @param_list[$index];
 		my $value = @param_list[$index + 1];
-
+		
 		$form->appendChild( 
 			$self->{session}->render_hidden_field( "$key", $value, "${key}_order" ) );		
 	}

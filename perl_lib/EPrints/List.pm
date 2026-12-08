@@ -130,14 +130,14 @@ sub new
 #	$self->{dataset} = $opts{dataset};
 #	$self->{ids} = $opts{ids};
 #	$self->{order} = $opts{order};
-#	$self->{encoded} = $opts{encoded};
+#	$self->{encoded} = $opts{encoded};the serialised search expression
 #	$self->{cache_id} = $opts{cache_id};
 #	$self->{keep_cache} = $opts{keep_cache};
-#	$self->{searchexp} = $opts{searchexp};
+#	$self->{searchexp} = $opts{searchexp};should be the search object
 
-	if( !defined $self->{cache_id} && !defined $self->{ids} )
+	if( !defined $self->{ids} )
 	{
-		EPrints::abort( "cache_id or ids must be defined in a EPrints::List->new()" );
+		EPrints::abort( "ids must be defined in a EPrints::List->new()" );
 	}
 	if( !defined $self->{session} )
 	{
@@ -147,17 +147,13 @@ sub new
 	{
 		EPrints::abort( "dataset must be defined in a EPrints::List->new()" );
 	}
+	# if( !defined $self->{searchexp} )
+	# {
+	# 	# now that database cache has been removed
+	# 	EPrints::abort( "searchexp must be defined in a EPrints::List->new()" );
+	# }
+	print STDERR "New list searchexp = " . $self->{searchexp} . "\n";
 	bless $self, $class;
-
-	if( $self->{cache_id} )
-	{
-		$self->{keep_cache} = 1;
-	}
-
-	if( $self->{keep_cache} )
-	{
-		$self->cache;
-	}
 
 	return $self;
 }
@@ -190,28 +186,11 @@ sub reorder
 		return $self;
 	}
 
-	# must be cached to be reordered
-
-	$self->cache;
-
-	my $db = $self->{session}->get_database;
-
-	my $srctable = $db->cache_table( $self->{cache_id} );
-
-	my $encoded = defined($self->{encoded}) ? $self->{encoded} : "";
-	my $new_cache_id  = $db->cache(
-		"$encoded(reordered:$new_order)", # nb. not very neat.
-		$self->{dataset},
-		$srctable,
-		$new_order );
-
 	my $new_list = EPrints::List->new(
 		session=>$self->{session},
 		dataset=>$self->{dataset},
 		searchexp=>$self->{searchexp},
-		order=>$new_order,
-		keep_cache=>$self->{keep_cache},
-		cache_id => $new_cache_id );
+		order=>$new_order);
 		
 	return $new_list;
 }

@@ -112,9 +112,6 @@ sub get_controls_before
 	my $user = $self->{session}->current_user;
 	if( defined $user && $user->allow( "create_saved_search" ) )
 	{
-		#my $cacheid = $self->{processor}->{results}->{cache_id};
-		#my $exp = $self->{processor}->{search}->serialise;
-
 		my $url = $baseurl->clone;
 		$url->query_form(
 			$url->query_form,
@@ -516,25 +513,9 @@ sub from
 	if( $searchexp->is_blank && $self->{processor}->{action} ne "newsearch" )
 	{
 		my $ok = 0;
-		if( my $id = $session->param( "cache" ) )
-		{
-			$ok = $searchexp->from_cache( $id );
-			# cache included in URL but cache no longer exists
-			if( !$ok && $self->{session}->config( 'cache_not_found_no_search' ) )
-			{
-				$self->{processor}->{search_subscreen} = "cache_not_found";
-				$self->{processor}->add_message( "warning",
-					$self->{session}->html_phrase( "lib/searchexpression:cache_not_found_warning",
-						cacheid => $self->{session}->make_text( $self->_validated_cache_param( $id ) )
-					)
-				);
 
-				return;
-			}
-		}
 		if( !$ok && (my $exp = $session->param( "exp" )) )
 		{
-			# cache expired
 			$ok = $searchexp->from_string( $exp );
 		}
 		if( !$ok )

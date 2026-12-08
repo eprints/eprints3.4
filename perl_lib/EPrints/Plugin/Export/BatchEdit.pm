@@ -4,6 +4,8 @@ EPrints::Plugin::Export::BatchEdit
 
 =cut
 
+# pretends to be an export plugin and redirects to the BatchEdit screen
+
 package EPrints::Plugin::Export::BatchEdit;
 
 use EPrints::Plugin::Export::Tool;
@@ -36,18 +38,11 @@ sub output_list
 
 	my $list = $opts{list};
 
-    $list = EPrints::List->new(
-        repository => $session, 
-        dataset => $list->{dataset},
-        ids=> $list->get_ids,
-        keep_cache => 1,
-    );
-
 	my $uri = URI->new("");
 	$uri->path( $session->config( "rel_cgipath" ) . "/users/home" );
 	$uri->query_form(
 		screen => "BatchEdit",
-		cache => $list->get_cache_id,
+		exp => $list->{encoded},
 	);
 
 	if( $session->get_online )

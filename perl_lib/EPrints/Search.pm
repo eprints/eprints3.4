@@ -1073,41 +1073,8 @@ sub perform_search
 
 	$self->{error} = undef;
 
-	# cjg hmmm check cache still exists?
-	if( defined $self->{cache_id} )
-	{
-		return EPrints::List->new( 
-			session => $self->{session},
-			dataset => $self->{dataset},
-			encoded => $self->serialise,
-			cache_id => $self->{cache_id}, 
-			searchexp => $self,
-			order => $self->{custom_order},
-		);
-	}
-
-
-	# print STDERR $self->get_conditions->describe."\n\n";
-
-	my $cachemap;
-
-	if( $self->{keep_cache} )
-	{
-		my $userid = $self->{session}->current_user;
-		$userid = $userid->get_id if defined $userid;
-
-		$cachemap = $self->{session}->get_repository->get_dataset( "cachemap" )->create_object( $self->{session}, {
-			lastused => time(),
-			userid => $userid,
-			searchexp => $self->serialise,
-			oneshot => "TRUE",
-		} );
-		$cachemap->create_sql_table( $self->{dataset} );
-	}
-
 	my $unsorted_matches = $self->get_conditions->process( 
 		session => $self->{session},
-		cachemap => $cachemap,
 		order => $self->{custom_order},
 		dataset => $self->{dataset},
 		limit => $self->{limit},
@@ -1118,14 +1085,10 @@ sub perform_search
 		session => $self->{session},
 		dataset => $self->{dataset},
 		encoded => $self->serialise,
-		keep_cache => $self->{keep_cache},
 		ids => $unsorted_matches, 
-		cache_id => (defined $cachemap ? $cachemap->get_uuid : undef ),
 		searchexp => $self,
 		order => $self->{custom_order},
 	);
-
-	$self->{cache_id} = $results->get_cache_id;
 
 	return $results;
 }

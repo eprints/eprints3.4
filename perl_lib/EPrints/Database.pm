@@ -2061,6 +2061,11 @@ sub cache
 {
 	my( $self , $code , $dataset , $srctable , $order, $list ) = @_;
 
+	# we don't want this feature any more - it just doesn't work under the modern day bot-heavy load on EPrints
+	# however, I'll leave it for a new major version to actually gut it entirely
+	return;
+
+
 	# nb. all caches are now oneshot.
 	my $userid = undef;
 	my $user = $self->{session}->current_user;

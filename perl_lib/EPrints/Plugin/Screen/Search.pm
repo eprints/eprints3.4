@@ -90,12 +90,10 @@ sub get_controls_before
 
 	my @controls = $self->get_basic_controls_before;
 
-	my $cacheid = $self->{processor}->{results}->{cache_id};
 	my $escexp = $self->{processor}->{search}->serialise;
 
 	my $baseurl = URI->new( $self->{session}->get_uri );
 	$baseurl->query_form(
-		cache => $cacheid,
 		exp => $escexp,
 		screen => $self->{processor}->{screenid},
 		dataset => $self->search_dataset->id,
@@ -114,9 +112,6 @@ sub get_controls_before
 	my $user = $self->{session}->current_user;
 	if( defined $user && $user->allow( "create_saved_search" ) )
 	{
-		#my $cacheid = $self->{processor}->{results}->{cache_id};
-		#my $exp = $self->{processor}->{search}->serialise;
-
 		my $url = $baseurl->clone;
 		$url->query_form(
 			$url->query_form,
@@ -320,7 +315,6 @@ sub render_simple_form
 
 	$input = $xml->create_element( "input",
 		type => "submit",
-		name => "_action_search",
 		value => $self->{session}->phrase( "lib/searchexpression:action_search" ),
 		class => "ep_form_action_button",
 		role => "button",
@@ -494,16 +488,11 @@ sub from
 			return;
 		}
 		my $format = $processor->{searchid} . "/" . $processor->{dataset}->base_id;
-		my $keep_cache = $self->{session}->config("search_uses_cache_tables");
-		if(! defined $keep_cache)
-		{
-			$keep_cache = 1;
-		}
 		$searchexp = $session->plugin( "Search" )->plugins(
 			{
 				session => $session,
 				dataset => $self->search_dataset,
-				keep_cache => $keep_cache,
+				keep_cache => 0,
 				satisfy_all => $satisfy_all,
 				%{$sconf},
 				filters => [
@@ -524,25 +513,9 @@ sub from
 	if( $searchexp->is_blank && $self->{processor}->{action} ne "newsearch" )
 	{
 		my $ok = 0;
-		if( my $id = $session->param( "cache" ) )
-		{
-			$ok = $searchexp->from_cache( $id );
-			# cache included in URL but cache no longer exists
-			if( !$ok && $self->{session}->config( 'cache_not_found_no_search' ) )
-			{
-				$self->{processor}->{search_subscreen} = "cache_not_found";
-				$self->{processor}->add_message( "warning",
-					$self->{session}->html_phrase( "lib/searchexpression:cache_not_found_warning",
-						cacheid => $self->{session}->make_text( $self->_validated_cache_param( $id ) )
-					)
-				);
 
-				return;
-			}
-		}
 		if( !$ok && (my $exp = $session->param( "exp" )) )
 		{
-			# cache expired
 			$ok = $searchexp->from_string( $exp );
 		}
 		if( !$ok )

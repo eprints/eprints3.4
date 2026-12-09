@@ -124,10 +124,11 @@ sub paginate_list
 {
 	my( $class, $session, $basename, $list, %opts ) = @_;
 
+	my $default_page_size = 10;# TODO: get default from somewhere?
 	my $n_results = $list->count();
 	my $offset = defined $opts{offset} ? $opts{offset} : ($session->param( $basename."_offset" ) || 0);
 	$offset += 0;
-	my $pagesize = defined $opts{page_size} ? $opts{page_size} : ($session->param( $basename."page_size" ) || 10); # TODO: get default from somewhere?
+	my $pagesize = defined $opts{page_size} ? $opts{page_size} : ($session->param( $basename."page_size" ) || $default_page_size); 
 	$pagesize += 0;
 	my @results = $list->get_records( $offset , $pagesize );
 	my $plast = $offset + $pagesize;
@@ -135,23 +136,7 @@ sub paginate_list
 
 	my %pins;
 
-	# Add params to action urls
-	my $url = URI->new( $session->get_uri );
-	my @param_list;
-	#push @param_list, "_cache=" . $list->get_cache_id; # if cached
-	#my $escexp = $list->{encoded}; # serialised search expression
-	#$escexp =~ s/ /+/g; # not great way...
-	#push @param_list, "_exp=$escexp";
-	if( defined $opts{params} )
-	{
-		my $params = $opts{params};
-		foreach my $key ( keys %$params )
-		{
-			my $value = $params->{$key};
-			push @param_list, $key => $value if defined $value;
-		}
-	}
-	$url->query_form( @param_list );
+	my $url = $session->get_base_url(("${basename}page_size", "$basename\_offset"), $opts{params});
 
 	my $matches = $session->make_doc_fragment;	
 	if( scalar $n_results > 0 )
@@ -172,9 +157,14 @@ sub paginate_list
 		{
 			$matches->appendChild( $session->make_text( " " ) );
 			my %links;
-			for(10,25,100)
+			for($default_page_size,25,100)
 			{
-				$links{"n_$_"} = $session->render_link( $url . "&${basename}page_size=$_" );
+				my $link_url = "$url";
+				if($_ != $default_page_size)
+				{
+					 $link_url.= "&${basename}page_size=$_" ;
+				}
+				$links{"n_$_"} = $session->render_link( $link_url );
 				$links{"n_$_"}->appendChild( $session->make_text( $_ ) );
 			}
 
@@ -184,9 +174,9 @@ sub paginate_list
 			$matches->appendChild(
 				$session->html_phrase( "lib/searchexpression:results_page_size", %links )
 				);
-			if( defined $session->param( "${basename}page_size" ) )
+			if( defined $session->param( "${basename}page_size" ) && $session->param( "${basename}page_size" )!= $default_page_size)
 			{
-				$url->query_form( @param_list, $basename."page_size" => $pagesize );
+				$url .= "&${basename}page_size=$pagesize";
 			}
 		}
 	}
@@ -223,8 +213,14 @@ sub paginate_list
 	# Previous page link
 	if( $offset > 0 ) 
 	{
-		my $bk = $offset-$pagesize;
-		my $prevurl = "$url&$basename\_offset=".($bk<0?0:$bk);
+		my $back = $offset-$pagesize;
+		my $clean_back = $back < 0 ? 0: $back;
+		my $offset_string = "";
+		if ($clean_back > 0){
+			# only add to URL if greater than zero, otherwise going back to first page will have a different URL than the first search result
+			$offset_string = "&$basename\_offset=$clean_back";
+		}
+		my $prevurl = "$url$offset_string";
 		my $prevlink = $session->render_link( $prevurl );
 		my $pn = $pagesize>$offset?$offset:$pagesize;
 		$prevlink->appendChild( 
@@ -236,7 +232,7 @@ sub paginate_list
 	}
 
 	# Page jumps
-	my $pages_to_show = $opts{pagejumps} || 10; # TODO: get default from somewhere?
+	my $pages_to_show = $opts{pagejumps} || $default_page_size; # TODO: get default from somewhere?
 	my $cur_page = $offset / $pagesize;
 	my $num_pages = int( $n_results / $pagesize );
 	$num_pages++ if $n_results % $pagesize;
@@ -263,7 +259,12 @@ sub paginate_list
 			my $jumplink;
 			if( $page_n != $cur_page )
 			{
-				my $jumpurl = "$url&$basename\_offset=" . $page_n * $pagesize;
+				my $jumpurl = "$url";
+				if ($page_n > 0)
+				{
+					# only add to URL if greater than zero, otherwise going back to first page will have a different URL than the first search result
+					$jumpurl .= "&$basename\_offset=" . $page_n * $pagesize;
+				}
 				$jumplink = $session->render_link( $jumpurl );
 				$jumplink->appendChild( $session->make_text( $page_n + 1 ) );
 			}

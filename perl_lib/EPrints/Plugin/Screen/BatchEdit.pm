@@ -43,9 +43,9 @@ sub redirect_to_me_url
 
 	return undef;
 
-	my $cacheid = $self->{processor}->{cacheid};
+	my $exp = $self->{session}->param("exp");
 
-	return $self->SUPER::redirect_to_me_url."&cache=$cacheid";
+	return $self->SUPER::redirect_to_me_url."&exp=$exp";
 }
 
 sub hidden_bits
@@ -54,27 +54,8 @@ sub hidden_bits
 
 	return(
 		$self->SUPER::hidden_bits,
-		cache => $self->get_searchexp->get_cache_id,
+		exp => $self->get_searchexp->serialise,
 	);
-}
-
-sub properties_from
-{
-	my( $self ) = @_;
-
-	$self->SUPER::properties_from;
-
-	$self->{processor}->{cacheid} = $self->{session}->param( "cache" );
-}
-
-sub get_cache
-{
-	my( $self ) = @_;
-
-	my $processor = $self->{processor};
-	my $session = $processor->{session};
-
-	return $session->get_database->get_cachemap( $processor->{cacheid} );
 }
 
 sub get_searchexp
@@ -84,21 +65,14 @@ sub get_searchexp
 	my $processor = $self->{processor};
 	my $session = $processor->{session};
 
-	my $cacheid = $processor->{cacheid};
-
-	my $cache = $self->get_cache();
-	return if !defined $cache;
-
 	my $searchexp = EPrints::Search->new(
 		session => $session,
 		dataset => $session->dataset( "eprint" ),
-		keep_cache => 1,
 	);
 
 	if( $searchexp )
 	{
-		$searchexp->from_string_raw( $cache->get_value( "searchexp" ) );
-		$searchexp->{"cache_id"} = $cacheid;
+		$searchexp->from_string_raw( $session->param("exp"));
 	}
 
 	return $searchexp;
@@ -197,7 +171,7 @@ sub ajax_add_change
 	my $session = $self->{session};
 
 	my $searchexp = $self->get_searchexp;
-	EPrints->abort( "Missing cache parameter" ) if !defined $searchexp;
+	EPrints->abort( "Missing search parameters" ) if !defined $searchexp;
 
 	my $dataset = $searchexp->get_dataset;
 	EPrints->abort( "'$name' is not a valid field" ) if !$dataset->has_field( $name );
@@ -474,6 +448,7 @@ sub render
 	my $searchexp = $self->get_searchexp;
 	if( !defined $searchexp )
 	{
+		# actually missing exp GET variable, but previously used to be a cache
 		$processor->add_message( "error", $self->html_phrase( "invalid_cache" ) );
 		return $page;
 	}

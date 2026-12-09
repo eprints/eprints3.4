@@ -527,7 +527,6 @@ sub link_problem_xhtml
 			my $kf_sql = $keyfield->get_sql_name;
 			my $current_url = $self->{session}->current_url;
 			my $url = URI->new( $current_url );
-			my $current_stage = $self->{session}->param("stage");
 
 			if ( $current_url ne $self->{session}->get_repository->get_conf( "userhome" ) )
 			{
@@ -550,7 +549,7 @@ sub link_problem_xhtml
 				);
 				$url->fragment( $1 );
 				
-				if( defined $current_stage && $current_stage eq $stage )
+				if( defined $new_stage && $new_stage eq $stage )
 				{
 					# If this error was from the stage we are currently on, render links relative
 					$url = "#$1";

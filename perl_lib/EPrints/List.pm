@@ -68,15 +68,6 @@ C<custom_order> in L<EPrints::Search>.
 
 The serialised version of the search expression that created this list.
 
-=item $self->{cache_id}
-
-The database table in which list is cached.
-
-=item $self->{keep_cache}
-
-If this is C<true> then the cache will not be automatically tidied
-when the L<EPrints::Session> terminates.
-
 =item $self->{desc}
 Contains an XHTML description of what this is the list.
 
@@ -104,18 +95,9 @@ use strict;
 B<N.B.> This method will be called infrequently as lists will
 generally created by an L<EPrints::Search>.
 
-Creates a new list object in memory only. Lists will be
-cached if any method requiring order is called or an explicit
-C<cache()> method is called.
-
 A serialised version of the search expression which created this list
 is store in the instance variable called  C<encoded>, if such a search
 expression exists.
-
-If C<keep_cache> instance variable is set to C<true> then the cache
-will not be disposed of at the end of the current L<EPrints::Session>.
-If C<cache_id> is set then C<keep_cache> is automatically set to
-C<true>.
 
 =cut
 ######################################################################
@@ -131,8 +113,6 @@ sub new
 #	$self->{ids} = $opts{ids};
 #	$self->{order} = $opts{order};
 #	$self->{encoded} = $opts{encoded};the serialised search expression
-#	$self->{cache_id} = $opts{cache_id};
-#	$self->{keep_cache} = $opts{keep_cache};
 #	$self->{searchexp} = $opts{searchexp};should be the search object
 
 	if( !defined $self->{ids} )
@@ -290,135 +270,6 @@ sub intersect
 ######################################################################
 =pod
 
-=item $list->cache
-
-Cache this list in the database.
-
-This method should not generally need to be called as caching should
-be managed internally.
-
-=cut
-######################################################################
-
-sub cache
-{
-	my( $self ) = @_;
-
-	return if( defined $self->{cache_id} );
-
-	if( $self->_matches_none && !$self->{keep_cache} )
-	
-	{
-		# not worth caching zero in a temp table!
-		return;
-	}
-
-#	if( defined $self->{ids} && scalar @{$self->{ids}} < 2 )
-#	{
-#		# not worth caching one item either. Can't sort one
-#		# item can you?
-#		return;
-#	}
-
-	my $db = $self->{session}->get_database;
-	if( $self->_matches_all )
-	{
-		$self->{cache_id} = $db->cache(
-			$self->{encoded},
-			$self->{dataset},
-			"ALL",
-			$self->{order} );
-		$self->{ids} = undef;
-		return;	
-	}
-
-	my $ids = $self->{ids};
-	$self->{cache_id} = $db->cache(
-		$self->{encoded},
-		$self->{dataset},
-		"LIST",	
-		undef,
-		$ids );
-
-	if( defined $self->{order} )
-	{
-		my $srctable = $db->cache_table( $self->{cache_id} );
-
-		my $new_cache_id = $db->cache(
-			$self->{encoded},
-			$self->{dataset},
-			$srctable,
-			$self->{order} );
-
-		# clean up intermediate cache table
-		$self->{session}->get_database->drop_cache( $self->{cache_id} );
-
-		$self->{cache_id} = $new_cache_id;
-	}
-}
-
-######################################################################
-=pod
-
-=item $cache_id = $list->get_cache_id
-
-Returns the ID of the cache table for this list or C<undef> is no
-such cache table exists.
-
-This method should not generally need to be called as caching should
-be managed internally.
-
-=cut
-######################################################################
-
-sub get_cache_id
-{
-	my( $self ) = @_;
-	
-	return $self->{cache_id};
-}
-
-
-
-######################################################################
-=begin InternalDoc
-
-=item $list->dispose
-
-Cleans up the cache table if appropriate.
-
-This method should not generally need to be called as caching should
-be managed internally.
-
-=end InternalDoc
-
-=cut
-######################################################################
-
-sub dispose
-{
-	my( $self ) = @_;
-
-	if( defined $self->{cache_id} && !$self->{keep_cache} )
-	{
-		if( !defined $self->{session}->get_database )
-		{
-			print STDERR "Wanted to drop cache ".$self->{cache_id}." but we've already entered clean up and closed the database connection.\n";
-		}
-		else
-		{
-			$self->{session}->get_database->drop_cache( $self->{cache_id} );
-			delete $self->{cache_id};
-		}
-	}
-
-	%$self = ();
-}
-
-
-######################################################################
-=pod
-
 =item $n = $list->count
 
 Returns the number of items (i.e L<EPrints::DataObj>) in this list.
@@ -438,16 +289,7 @@ sub count
 		}
 		return( scalar @{$self->{ids}} );
 	}
-
-	if( defined $self->{cache_id} )
-	{
-		#cjg Should really have a way to get at the
-		# cache. Maybe we should have a table object.
-		my $cachemap = $self->{session}->get_database->get_cachemap( $self->{cache_id} );
-		return $self->{session}->get_database->count_table( $cachemap->get_sql_table_name );
-	}
-
-	EPrints::abort( "Called \$list->count() where there was no cache or ids." );
+	EPrints::abort( "Called \$list->count() where there were no ids." );
 }
 
 
@@ -597,11 +439,6 @@ sub _get_records
 		{
 			@ids = @{$self->{ids}}[$offset..$offset+$count-1];
 		}
-	}
-	else
-	{
-		my $cachemap = $self->{session}->get_database->get_cachemap( $self->{cache_id} );
-		@ids = $self->{session}->get_database->get_cache_ids( $self->{dataset}, $cachemap, $offset, $count );
 	}
 
 	return \@ids if $justids;
@@ -756,7 +593,7 @@ sub render_description
 
 ######################################################################
 #
-# Clean up any caches and XML belonging to this object.
+# Clean up any XML belonging to this object.
 #
 ######################################################################
 
@@ -764,7 +601,6 @@ sub DESTROY
 {
 	my( $self ) = @_;
 	
-	$self->dispose;
 	if( defined $self->{desc} ) { EPrints::XML::dispose( $self->{desc} ); }
 	if( defined $self->{desc_order} ) { EPrints::XML::dispose( $self->{desc_order} ); }
 }

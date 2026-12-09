@@ -427,7 +427,7 @@ sub update_from_form
 		$li->appendChild( $problem_xhtml );
 		$warnings->appendChild( $li );
 	}
-	$self->link_problem_xhtml( $warnings, $processor->{screenid}, $new_stage );
+	$self->link_problem_xhtml( $warnings, $processor->{screenid} );
 	$processor->add_message( "warning", $warnings );
 
 	return 0;
@@ -511,11 +511,9 @@ sub get_state_params
 }
 
 # add links to fields in problem-report xhtml chunks.
-# in some workflows new_stage will be undef if there was an error, in others (like Deposit) new_stage is undef because Deposit is a single stage
-# workflow that comes after Edit
 sub link_problem_xhtml
 {
-	my( $self, $node, $screenid, $new_stage ) = @_;
+	my( $self, $node, $screenid ) = @_;
 
 	if( EPrints::XML::is_dom( $node, "Element" ) )
 	{
@@ -528,6 +526,9 @@ sub link_problem_xhtml
 			my $kf_sql = $keyfield->get_sql_name;
 			my $current_url = $self->{session}->current_url;
 			my $url = URI->new( $current_url );
+			# Note: for Deposit at the end of the deposit workflow (actually Edit workflow followed by Deposit) this will be undef as there isn't a stage
+			my $current_stage = $self->{processor}->{stage};
+			my $current_screen = $self->{processor}->{screenid};
 
 			if ( $current_url ne $self->{session}->get_repository->get_conf( "userhome" ) )
 			{
@@ -550,7 +551,7 @@ sub link_problem_xhtml
 				);
 				$url->fragment( $1 );
 				
-				if( defined $new_stage && $new_stage eq $stage )
+				if( defined $current_stage && $current_stage eq $stage && defined $current_screen && $current_screen eq $screenid )
 				{
 					# If this error was from the stage we are currently on, render links relative
 					$url = "#$1";

@@ -413,7 +413,7 @@ sub render_stage_warnings
 		$li->appendChild( $problem );
 		$ul->appendChild( $li );
 	}
-	$self->workflow->link_problem_xhtml( $ul, $self->edit_screen_id, $stage );
+	$self->workflow->link_problem_xhtml( $ul, $self->edit_screen_id );
 
 	return $session->render_message( "warning", $ul );
 }

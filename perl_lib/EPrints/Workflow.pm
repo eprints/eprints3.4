@@ -511,6 +511,13 @@ sub get_state_params
 }
 
 # add links to fields in problem-report xhtml chunks.
+# When navigating a workflow, you actually POST a form to a page which redirects to the relevant stage of the workflow.
+# this function is called from the POST request, so doesn't know the final destination reliably.
+# Also, the validation is abusing the message system, so we'd like to have relative links to fields which failed validation 
+# and are on the current page.
+# but this function can only guess at the "current page"
+# so instead, always return full absolute URLs, but attach a class of "validation_warning" to each link
+# then in js on page load, we can decide if we want to turn the links into relative links which won't reload the page
 sub link_problem_xhtml
 {
 	my( $self, $node, $screenid ) = @_;
@@ -530,35 +537,24 @@ sub link_problem_xhtml
 			my $current_stage = $self->{processor}->{stage};
 			my $current_screen = $self->{processor}->{screenid};
 
-			if ( $current_url ne $self->{session}->get_repository->get_conf( "userhome" ) )
+			my $dataset = $self->{dataset};
+			if ( $dataset->is_virtual )
 			{
-				# Assumes any public forms/workflows (e.g. request a copy) are only a single stage.
-				$url = "#$1";
+				$dataset = $self->{session}->dataset( $dataset->base_id );
 			}
-			else
-			{
-				my $dataset = $self->{dataset};
-				if ( $dataset->is_virtual )
-				{
-					$dataset = $self->{session}->dataset( $dataset->base_id );
-				}
-				$url->query_form(
-					screen => $screenid,
-					dataset => $dataset->id,
-					dataobj => $self->{item}->id,
-					$kf_sql => $self->{item}->id,
-					stage => $stage
-				);
-				$url->fragment( $1 );
-				
-				if( defined $current_stage && $current_stage eq $stage && defined $current_screen && $current_screen eq $screenid )
-				{
-					# If this error was from the stage we are currently on, render links relative
-					$url = "#$1";
-				}
-			}
+			$url->query_form(
+				screen => $screenid,
+				dataset => $dataset->id,
+				dataobj => $self->{item}->id,
+				$kf_sql => $self->{item}->id,
+				stage => $stage
+			);
+			$url->fragment( $1 );
 			
-			my $newnode = $self->{session}->render_link( $url );
+			# attach a magic class value which will let javascript on page load realise this is a validation warning
+			# see 40_workflow_validation.js
+			# this will then decide if the links should be relative
+			my $newnode = $self->{session}->render_link( $url, undef, class=> "validation_warning");
 			foreach my $kid ( $node->getChildNodes )
 			{
 				$node->removeChild( $kid );
@@ -570,7 +566,7 @@ sub link_problem_xhtml
 
 		foreach my $kid ( $node->getChildNodes )
 		{
-			$self->link_problem_xhtml( $kid, $screenid, $new_stage );
+			$self->link_problem_xhtml( $kid, $screenid );
 		}
 	}
 

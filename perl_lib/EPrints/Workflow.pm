@@ -511,7 +511,8 @@ sub get_state_params
 }
 
 # add links to fields in problem-report xhtml chunks.
-# note comment above update_from_form says new_stage will be undef if there was an error
+# in some workflows new_stage will be undef if there was an error, in others (like Deposit) new_stage is undef because Deposit is a single stage
+# workflow that comes after Edit
 sub link_problem_xhtml
 {
 	my( $self, $node, $screenid, $new_stage ) = @_;

@@ -16,7 +16,13 @@ sub new
 {
 	my( $class, %params ) = @_;
 
-	return $class->SUPER::new(%params);
+	my $self = $class->SUPER::new(%params);
+
+	# Viewing config via the web interface could expose security issues.
+	# Only allow if explicitly enabled.
+	$self->{disable} = 1;
+	
+	return $self;
 }
 
 sub properties_from
@@ -25,7 +31,7 @@ sub properties_from
 
 	$self->{processor}->{configfile} = $self->{session}->param( "configfile" );
 	$self->{processor}->{configfilepath} = $self->{session}->get_repository->get_conf( "config_path" )."/".$self->{processor}->{configfile};
-
+	
 	if( $self->{processor}->{configfile} =~ m/\/\./ )
 	{
 		$self->{processor}->{screenid} = "Error";

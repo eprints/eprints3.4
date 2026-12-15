@@ -27,6 +27,10 @@ sub new
 
 	$self->{actions} = [qw( add_file add_directory delete confirm cancel )];
 
+	# Viewing config via the web interface could expose security issues.
+	# Only allow if explicitly enabled.
+	$self->{disable} = 1;
+
 	return $self;
 }
 

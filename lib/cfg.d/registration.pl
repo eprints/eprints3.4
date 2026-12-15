@@ -5,18 +5,16 @@
 #
 ######################################################################
 
-# Allow users to sign up for an account on
-# the web.
-# NOTE: If you disable this you should edit the template file 
-#   cfg/template-en.xml
-# and the error page 
-#   cfg/static/en/error401.xpage 
-# to remove the links to web registration.
-$c->{allow_web_signup} = 1;
+# Allow users to sign up for an account on the web.
+# This is disabled by default to prevent users signing up
+# before the repository owner realises user registation
+# is enabled.
+$c->{allow_web_signup} = 0;
 
 # Allow users to change their password via the web?
 # You may wish to disable this if you import passwords from an
-# external system or use LDAP.
+# external system or use LDAP.  If you do you should modify
+# error401.xpage to change the notice about password resets.
 $c->{allow_reset_password} = 1;
 
 # The type of user that gets created when someone signs up

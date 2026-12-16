@@ -801,6 +801,23 @@ sub commit
 		# don't do anything if there isn't anything to do
 		return( 1 ) unless $force;
 	}
+
+	# Unless a user is a repository administrator, they should not be able 
+	# to change values for fields that alter their own usage privileges.
+	if ( $self->{session}->current_user && $self->id eq $self->{session}->current_user->id && ! $self->{session}->current_user->has_role( 'admin' ) )
+	{
+		my @restricted_fields = ( 'usertype', 'roles', 'editperms' );
+		my @changed = keys %{$self->{changed}};
+		foreach my $restricted_field ( @restricted_fields )
+		{
+			if ( grep( /^$restricted_field$/, @changed ) )
+			{
+				$self->{session}->log( "WARNING: Non admin user with ID ".$self->{session}->current_user->id." trying to update restricted field ($restricted_field) in their own record." );
+				return( 0 );
+			}
+		}
+	}
+
 	if( $self->{non_volatile_change} )
 	{
 		$self->set_value( "rev_number", ($self->get_value( "rev_number" )||0) + 1 );	

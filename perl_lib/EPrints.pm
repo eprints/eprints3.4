@@ -260,8 +260,6 @@ use EPrints::Apache::LogHandler;
 use EPrints::Apache::Login;
 use EPrints::Apache::Auth;
 use EPrints::Apache::Rewrite;
-# If someone really wants VLit they can enable it via Apache conf
-# use EPrints::Apache::VLit;
 use EPrints::Apache::Template;
 use EPrints::Apache::Storage;
 use EPrints::Apache::REST;

@@ -58,6 +58,10 @@ sub new
 
 	$self->{actions} = [ "save_config", "revert_config", "download_full_file", "process_upload", "process_image_upload", "reload_config" ];
 
+	# Editing config via the web interface is dangerous.
+	# Only allow if explicitly enabled.
+	$self->{disable} = 1;
+
 	return $self;
 }
 

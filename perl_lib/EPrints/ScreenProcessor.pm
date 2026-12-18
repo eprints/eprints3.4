@@ -532,8 +532,8 @@ sub screen
 					screen=>$self->{session}->make_text( $screenid ) ) );
 			$self->{screenid} = "Error";
 			EPrints::Apache::AnApache::send_hidden_status_line( $self->{"session"}->request, 400 );
-			# this will return undef. unsure if that was the originally intended behaviour
-			return $screen;
+			# Call yourself as the Error screen plugin rather than the screen plugin that could not be loaded.
+			return $self->screen();
 		}
 	}
 
